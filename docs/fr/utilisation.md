@@ -5,10 +5,12 @@ _Orphelins_ (« Liens morts et médias orphelins » dans l'administration en fra
 
 * les **liens morts** : les liens qui ne répondent plus (la page a disparu, le site n'existe plus…),
 * les **fichiers absents** : les images et les annexes utilisées par un billet, mais qui ne sont plus dans la médiathèque,
+* les **médias attachés** à un billet (annexes, média à la une…) qui n'existent plus, ou dont le fichier a disparu,
 * les **médias inutilisés** : les médias de la médiathèque qu'aucun billet n'utilise.
 
-Le plugin constate, il ne corrige rien. La seule action qui supprime quelque chose est la suppression de médias
-inutilisés, que vous demandez vous-même, ligne par ligne, après confirmation. Rien n'apparaît sur la partie
+Le plugin constate, il ne corrige rien tout seul. Ce qui supprime quelque chose, vous le demandez vous-même :
+la suppression de médias inutilisés (ligne par ligne, après confirmation), le détachement d'un média de son billet,
+et la tâche de maintenance qui efface les liens vers des médias supprimés. Rien n'apparaît sur la partie
 publique du blog.
 
 * [Installation et permissions](#installation-et-permissions)
@@ -21,6 +23,7 @@ publique du blog.
 * [Agir sur plusieurs lignes](#agir-sur-plusieurs-lignes)
 * [Le favori du tableau de bord](#le-favori-du-tableau-de-bord)
 * [La tâche du plugin Maintenance](#la-tâche-du-plugin-maintenance)
+* [Les liens vers des médias supprimés](#les-liens-vers-des-médias-supprimés)
 * [Avec un assistant IA](#avec-un-assistant-ia)
 * [Limites connues](#limites-connues)
 
@@ -111,8 +114,8 @@ Au-dessus du tableau, une ligne donne la date de la dernière vérification et c
 Les colonnes :
 
 * **Adresse** : l'adresse du lien ou du fichier. Un clic l'ouvre, pour vérifier vous-même.
-* **Type** : _Lien_ (une adresse demandée à son site web) ou _Fichier_ (une adresse de la médiathèque du blog,
-  cherchée sur le disque).
+* **Type** : _Lien_ (une adresse demandée à son site web), _Fichier_ (une adresse de la médiathèque du blog,
+  cherchée sur le disque) ou _Média attaché_ (un média lié au billet, voir plus bas).
 * **Entrée** : le billet qui contient l'adresse. Son titre mène à sa page de modification, pour corriger.
 * **Résultat** : ce que la vérification a trouvé, en un ou deux mots (voir plus bas).
 * **Dernière vérification** : la date où cette adresse a été vérifiée pour la dernière fois.
@@ -146,12 +149,30 @@ Les lignes _Non vérifié_ et _Ignoré_ sont grisées.
 | **Domaine ignoré** | Le domaine est dans la liste des domaines à ne pas vérifier | Non vérifié |
 | **Adresse locale** | Adresse du réseau local, jamais demandée | Non vérifié |
 | **En attente** | Pas encore vérifié | Non vérifié |
-| **Trouvé** / **Absent** | Pour un fichier : il est dans la médiathèque, ou il n'y est pas | Sans problème, ou Problème |
+| **Trouvé** / **Absent** | Pour un fichier : il est dans la médiathèque, ou il n'y est pas. Pour un média attaché : son fichier est sur le disque, ou il n'y est plus | Sans problème, ou Problème |
+| **Média supprimé** | Le billet est encore lié à un média qui n'est plus dans la médiathèque | Problème |
 
 Laissez le pointeur sur un résultat : une infobulle donne la phrase complète, par exemple « Déplacé vers
 https://… » pour une redirection, ou « Réponse du site : 404 ».
 
 Une même adresse utilisée dans plusieurs billets n'est demandée qu'une fois, mais apparaît sur une ligne par billet.
+
+### Les médias attachés
+
+Un billet peut être lié à des médias sans les montrer dans son texte : ses annexes, son média à la une (plugin
+featuredMedia)… Dans la liste des billets, un trombone signale ces liens. La vérification les relit tous, et
+signale deux problèmes :
+
+* **Média supprimé** : le média n'existe plus dans la médiathèque, mais le lien est resté. Le billet n'affiche plus
+  d'annexe, alors que la liste des billets montre encore le trombone. Comme le média n'existe plus, la colonne
+  _Adresse_ ne donne que son numéro (« Média n° 12 »). Ces liens peuvent aussi faire échouer l'import du blog dans
+  une autre base de données.
+* **Absent** : le média est toujours dans la médiathèque, mais son fichier n'est plus sur le disque (supprimé par
+  FTP, par exemple). Le lien vers l'annexe est cassé sur le blog.
+
+Quand ce n'est pas une annexe, l'infobulle du résultat donne le type de lien (« lien : featured » pour un média à
+la une). Pour régler le problème, remettez le fichier dans la médiathèque, ou détachez le média de son billet
+avec l'action **Détacher le média de son billet** (voir [Agir sur plusieurs lignes](#agir-sur-plusieurs-lignes)).
 
 ## La liste « Médias inutilisés »
 
@@ -253,6 +274,9 @@ choisissez une action en bas de la liste et cliquez sur **ok** :
   corriger, et les vérifications suivantes la laissent telle quelle.
 * **Oublier jusqu'à la prochaine vérification** : la ligne est supprimée du rapport. Si le problème existe
   toujours, la prochaine vérification la retrouve.
+* **Détacher le média de son billet** (liste des liens et fichiers) : pour une ligne _Média attaché_, supprime le
+  lien entre le billet et le média, quel que soit son type (annexe, média à la une…). Ni le billet, ni le média, ni
+  son fichier ne sont touchés. Les autres lignes sélectionnées sont laissées telles quelles.
 * **Supprimer de la médiathèque** (médias inutilisés seulement) : après une confirmation, supprime le média et
   son fichier. Avec **Tout sélectionner**, toute la page part d'un coup : c'est la façon de supprimer beaucoup de
   médias, par exemple tous les médias absents (filtre _Fichier_).
@@ -299,6 +323,26 @@ L'intérêt de la tâche est le rappel : dans l'onglet _Réglage des alertes_ du
 activer les messages d'alerte et choisir un délai : Dotclear vous prévient alors
 qu'il est temps de la refaire. Le délai repart de la dernière vérification terminée, qu'elle ait été faite ici ou depuis
 la page du plugin. Rien ne se lance tout seul : Dotclear n'a pas de tâches planifiées, et le plugin n'en ajoute pas.
+
+## Les liens vers des médias supprimés
+
+Quand un média est supprimé, Dotclear compte sur la base de données pour supprimer en même temps ses liens avec
+les billets. Les bases de données sans clés étrangères (de vieilles tables MySQL en MyISAM, par exemple) ne le
+font pas : les liens restent. Ça arrive aussi sans rien supprimer à la main : quand on ouvre un dossier de la
+médiathèque, Dotclear retire de la médiathèque les médias dont le fichier a disparu du disque.
+
+Ces liens laissent un trombone dans la liste des billets pour rien, et peuvent faire échouer l'import du blog dans
+une base de données qui, elle, a des clés étrangères. Quand il y en a, un avertissement le dit au-dessus de la liste
+« Liens et fichiers », même avant une vérification : « La base de données garde 3 liens entre des billets et des
+médias qui n'existent plus ».
+
+Pour les supprimer tous d'un coup, utilisez la tâche du plugin _Maintenance_ : _Plugins › Entretien_, onglet
+_Entretien_, groupe _Purger_ : **Supprimer les liens vers des médias supprimés**. Cochez-la et cliquez sur
+**Exécuter cette tâche** : un message dit combien de liens ont été supprimés. Ces liens ne servent plus à rien :
+rien d'autre n'est touché.
+
+La tâche supprime les liens des billets du blog. Les liens de billets qui n'existent plus n'appartiennent à aucun
+blog : seul un super administrateur les voit dans l'avertissement, et la tâche ne les supprime que pour lui.
 
 ## Avec un assistant IA
 

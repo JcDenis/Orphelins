@@ -15,7 +15,8 @@ It adds a report to the blog administration, made by a check of all the entries 
 
 * **links** which do not answer anymore (the page is gone, the site does not exist…),
 * **files** used by an entry (images, attachments…) which are not in the media library anymore,
-* **media** of the media library no entry uses.
+* **media** of the media library no entry uses,
+* **attached media** of an entry (attachments, featured media…) which are not in the media library anymore, or whose file is missing.
 
 Nothing is fixed nor deleted automatically, and nothing is shown on the public side of the blog.
 
@@ -55,7 +56,8 @@ Each line has a status:
 
 Selected lines can be checked again (their entries are read again, so a fixed entry loses its problems), ignored for good,
 or forgotten: a forgotten line leaves the lists until a next check finds it again.
-Selected unused media can also be deleted from the media library, after a confirmation.
+Selected unused media can also be deleted from the media library, after a confirmation,
+and selected attached media can be detached from their entry.
 
 Options of the check:
 
@@ -64,6 +66,11 @@ Options of the check:
 * number of days a link without problem is kept before being asked again to its site (7 by default).
 
 The check is also a task of the plugin _Maintenance_ (tab _Servicing_), which can remind you to do it again from time to time.
+
+Databases without foreign keys (old MySQL tables with the MyISAM engine) keep the links between entries and deleted media:
+the list of entries shows an attachment icon for nothing, and an import of the blog into another database may fail.
+A warning above the list _Links and files_ gives their number, and another task of the plugin _Maintenance_ (group _Purge_)
+removes them all: _Remove links to deleted media_. The links of deleted entries belong to no blog: only a super admin sees and removes them.
 
 On the dashboard, the favorite _Dead links and unused media_ is an icon giving the number of problems to fix.
 
