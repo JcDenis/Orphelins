@@ -17,10 +17,12 @@ Required Dotclear and PHP versions: see `_define.php`.
 
 ## Structure
 
-* `src/Items.php`: all database work on table `orphelins` (one row per link or file of an entry, one row per unused media).
+* `src/Items.php`: all database work on table `orphelins` (one row per link, file or attached media of an entry, one row per unused media).
   Its methods work on the current blog and **do not check permissions**: callers must do it. `src/Item.php`: a row (read only object).
 * `src/Checker.php`: the check, done by steps of `BUDGET` seconds in three phases (entries, links, media).
   Its progress is a JSON blog setting (`state`); options and last check date are blog settings too (namespace `Orphelins`).
+* `src/PostLinks.php`: the core table `post_media` (media attached to entries, all link types): links of an entry,
+  detach, count and delete the links to deleted media and of deleted entries.
 * `src/Url.php`: addresses found in HTML, full addresses, files of the media library and their thumbnails.
 * `src/Http.php`: check of a link with the core `HttpClient`; refuses local and private addresses, follows redirections itself.
 * `src/Install.php`: table structure. A change of the table needs a migration there.
@@ -31,7 +33,7 @@ Required Dotclear and PHP versions: see `_define.php`.
   check left before its end, which waits for "resume" or "give up"), `ManageVars.php` (request values, names of the results); `js/manage.js`.
   `Export.php`: a list as a CSV file (request `export`), all the lines matching the filters.
 * `src/BackendBehaviors.php`: filters options (`adminFiltersListsV3`), dashboard favorite with the number of problems,
-  task of the plugin maintenance (`dcMaintenanceInit`, `src/Maintenance/CheckTask.php`).
+  tasks of the plugin maintenance (`dcMaintenanceInit`, `src/Maintenance/CheckTask.php`, `src/Maintenance/CleanTask.php`).
 * `src/ClaudetteMcp/ListContentProblems.php`: tool `list_content_problems`, registered in `src/Frontend.php`
   with the behavior `ClaudetteMcpAddTool`.
 
@@ -51,6 +53,9 @@ Required Dotclear and PHP versions: see `_define.php`.
   again by each check. `Items::linkResult()` never changes an ignored row.
 * Never count on foreign keys to delete rows: MySQL tables with the MyISAM engine (old blogs) have none.
   `Items::deleteStrayed()` (start of a check) and `Items::deleteOfMedia()` (media deleted from the page) do it.
+* Attached media (`TYPE_ATTACHED`, ticket #5): read with the entry in `Checker::syncPost()`. A deleted media has no `media_id`
+  (foreign key) and the url `#<id>` (`Item::attachedId()`); the link type follows the result in `item_info`.
+  Links of deleted entries belong to no blog: only counted and removed for a super admin (`Manage::deadLinks()`, `CleanTask`).
 * Action "forget" deletes rows (`Items::delete()`), nothing else: the next check finds them again. Not to be confused with `IGNORED`.
 * Links with the same address share their check (`item_hash`), one request per address.
 * Unused media: a media is used if it is linked to an entry (`post_media`), found in a content by the check (itself or a thumbnail,

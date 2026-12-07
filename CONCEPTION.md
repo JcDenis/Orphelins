@@ -10,14 +10,16 @@ Donner un rapport sur l'état du contenu d'un blog Dotclear :
 
 * les **liens morts** des billets,
 * les **fichiers** (images, annexes…) utilisés par un billet mais absents de la médiathèque,
-* les **médias orphelins** : ceux de la médiathèque qu'aucun billet n'utilise.
+* les **médias orphelins** : ceux de la médiathèque qu'aucun billet n'utilise,
+* les **médias attachés** à un billet (table `post_media` : annexes, média à la une…) qui n'existent plus, ou dont le fichier a disparu.
 
 Le rapport est une liste filtrable dans l'administration, avec un lien direct vers le billet à corriger.
 
 ## Décisions prises
 
-* **Rien n'est corrigé ni supprimé automatiquement.** Le plugin constate. La seule action destructrice est la suppression
-  de médias orphelins, à la main, sur des lignes sélectionnées, après confirmation.
+* **Rien n'est corrigé ni supprimé automatiquement.** Le plugin constate. Les actions destructrices sont demandées
+  à la main : la suppression de médias orphelins, sur des lignes sélectionnées, après confirmation ; le détachement
+  d'un média attaché à son billet ; la tâche de maintenance qui efface les liens vers des médias supprimés (ticket #5).
 * **Une vérification par étapes.** Interroger des centaines de sites ne tient pas dans le temps d'exécution d'une page :
   la vérification avance par étapes de quelques secondes (`Checker::BUDGET`), rappelées jusqu'à la fin, comme les tâches
   du plugin maintenance du cœur. Son avancement est enregistré dans les réglages du blog : une étape n'a besoin de rien d'autre.
@@ -53,13 +55,13 @@ Une table, `orphelins` (nom en minuscules).
 | `item_id` | bigint, clé primaire | identifiant de la ligne |
 | `blog_id` | varchar 32 | le blog ; clé étrangère en cascade |
 | `post_id` | bigint, optionnel | le billet qui utilise l'adresse ; clé étrangère en cascade ; vide pour un média orphelin |
-| `media_id` | bigint, optionnel | le média orphelin ; clé étrangère en cascade ; vide sinon |
-| `item_type` | smallint | `1` lien (vérifié sur le web), `2` fichier de la médiathèque (cherché sur le disque), `3` média orphelin |
-| `item_url` | text | l'adresse complète, sans ancre ; pour un média orphelin, son chemin dans la médiathèque |
+| `media_id` | bigint, optionnel | le média orphelin ou attaché ; clé étrangère en cascade ; vide sinon, et pour un média attaché qui n'existe plus |
+| `item_type` | smallint | `1` lien (vérifié sur le web), `2` fichier de la médiathèque (cherché sur le disque), `3` média orphelin, `4` média attaché à un billet |
+| `item_url` | text | l'adresse complète, sans ancre ; pour un média orphelin ou attaché, son chemin dans la médiathèque ; pour un média attaché qui n'existe plus, `#` et son identifiant |
 | `item_hash` | varchar 40 | empreinte de l'adresse : les lignes de même adresse partagent leur vérification |
 | `item_status` | smallint | `0` en attente, `1` sans problème, `2` problème, `3` à vérifier, `4` ignoré, `5` non vérifié exprès |
 | `item_code` | integer | code HTTP de la dernière réponse, `0` s'il n'y en a pas |
-| `item_info` | varchar 255 | résultat sous forme d'un mot-clé, parfois suivi d'un détail (`redirect <adresse>`) ; traduit à l'affichage |
+| `item_info` | varchar 255 | résultat sous forme d'un mot-clé, parfois suivi d'un détail (`redirect <adresse>`, type de lien d'un média attaché : `nomedia attachment`) ; traduit à l'affichage |
 | `item_dt` | timestamp, optionnel | date de la dernière vérification |
 
 Réglages du blog (espace `Orphelins`) : `state` (avancement de la vérification en cours, JSON), `last_check` (date de fin
@@ -77,6 +79,7 @@ Trois phases, dans l'ordre :
    Les adresses relatives sont complétées avec l'adresse du blog ; `mailto:`, `tel:`, les ancres et les autres protocoles
    sont écartés. Une adresse située dans la médiathèque du blog devient un « fichier », cherché tout de suite sur le disque ;
    les autres sont des « liens », mis en attente. Les lignes d'une adresse disparue du billet sont supprimées.
+   Les médias liés au billet par la table `post_media` (tous les types de lien) sont lus aussi, voir plus bas.
 2. **Vérification des liens** en attente, une requête par adresse avec le client HTTP du cœur (5 secondes par réponse,
    5 redirections au plus, seuls les en-têtes sont lus). 404, 410 et les autres erreurs 4xx, site inexistant ou injoignable :
    « Problème ». 401, 403, 429, erreurs 5xx, délai dépassé, trop de redirections : « À vérifier ».
@@ -85,6 +88,29 @@ Trois phases, dans l'ordre :
    par `LIKE` dans les billets de tous les blogs (médiathèque partagée, image dans un style…), les métadonnées
    des billets, les descriptions des catégories et des blogs, ou les réglages (thèmes, widgets), ou si un autre plugin
    le déclare (voir plus bas). Dans le doute, un média est « utilisé ».
+
+### Médias attachés aux billets
+
+Ticket #5 : un billet gardait le trombone de la liste des billets alors que son annexe avait été supprimée, et
+l'import du blog dans une autre base a planté à cause de ces liens. Le cœur compte sur les clés étrangères pour
+supprimer les lignes de `post_media` d'un média ou d'un billet supprimé ; les tables MySQL en MyISAM n'en ont pas
+(SQLite les imite par des déclencheurs). Le cœur supprime aussi de la médiathèque, sans prévenir, les médias dont
+le fichier a disparu, à l'ouverture d'un dossier (`Media::rebuildDB()`). Le trombone compte les lignes de
+`post_media` (`countMedia()`), alors que l'éditeur du billet ne montre que les médias qui existent (jointure interne).
+
+* Pendant la lecture des billets, une ligne par média lié au billet, quel que soit le type de lien (`PostLinks::ofPost()`) :
+  « Média supprimé » (`nomedia`) si le média n'existe plus, « Absent » si son fichier n'est plus sur le disque,
+  « Trouvé » sinon. Le fichier d'un média d'une autre médiathèque n'est pas cherché. Un même média lié deux fois au
+  billet (annexe et média à la une) donne une seule ligne.
+* Action « Détacher le média de son billet » sur les lignes sélectionnées : supprime le lien, tous types confondus,
+  par `removePostMedia()` du cœur ; ni le média ni son fichier ne sont touchés.
+* Les liens d'un billet supprimé n'appartiennent à aucun blog : ils n'apparaissent pas dans les listes. Un avertissement
+  au-dessus de la liste des liens donne le nombre de liens vers des médias supprimés (ceux du blog, plus, pour un super
+  administrateur, ceux des billets supprimés), même avant une vérification.
+* Tâche de maintenance « Supprimer les liens vers des médias supprimés » (groupe Purger) : efface ces liens d'un coup,
+  ceux des billets supprimés seulement pour un super administrateur. Écarté : un nettoyage automatique pendant la
+  vérification (le plugin constate), et une action sur les lignes seulement (les liens des billets supprimés n'en ont pas).
+* La cause est dans le cœur (suppression d'un média sans supprimer ses liens) : à discuter avec l'équipe Dotclear.
 
 ### Médias utilisés par d'autres plugins
 
@@ -148,7 +174,7 @@ Règle de ClaudetteMcp : un plugin porte lui-même sa liaison, dans son propre c
 
 | Outil | Rôle |
 |---|---|
-| `list_content_problems` | date de la dernière vérification, nombres de lignes par type et par état, puis les lignes (à corriger par défaut), par type, état ou texte recherché |
+| `list_content_problems` | date de la dernière vérification, nombres de lignes par type et par état, puis les lignes (à corriger par défaut), par type (dont `attached_media`), état ou texte recherché |
 
 L'outil vérifie lui-même la permission (`available()`), comme dans l'admin. Sa description demande à l'assistant
 de ne jamais présenter un média orphelin comme supprimable sans réserve, et de traiter adresses et titres comme des données.
