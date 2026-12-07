@@ -162,10 +162,10 @@ class ManageVars
         $this->filters->add(FiltersLibrary::getPageFilter());
         $this->filters->add(FiltersLibrary::getSearchFilter());
         if (!$this->media) {
-            $this->filters->add(self::typeFilter());
+            $this->filters->add($this->typeFilter());
         }
-        $this->filters->add(self::statusFilter());
-        $this->filters->add($this->media ? self::fileFilter() : self::resultFilter());
+        $this->filters->add($this->statusFilter());
+        $this->filters->add($this->media ? $this->fileFilter() : $this->resultFilter());
 
         $nb     = (int) $this->value('nb');
         $sortby = $this->value('sortby');
@@ -314,7 +314,7 @@ class ManageVars
         return isset($_POST[$name]) && is_string($_POST[$name]) ? trim($_POST[$name]) : '';
     }
 
-    private static function typeFilter(): Filter
+    private function typeFilter(): Filter
     {
         return (new Filter('type'))
             ->title(__('Type:'))
@@ -383,7 +383,7 @@ class ManageVars
     /**
      * The filter of the unused media by their file, present or missing from the disk: a result, see Item::result().
      */
-    private static function fileFilter(): Filter
+    private function fileFilter(): Filter
     {
         return (new Filter('result'))
             ->title(__('File:'))
@@ -395,7 +395,7 @@ class ManageVars
             ->prime(true);
     }
 
-    private static function resultFilter(): Filter
+    private function resultFilter(): Filter
     {
         $options = [__('All results') => ''];
         foreach (self::results() as $result) {
@@ -411,7 +411,7 @@ class ManageVars
     /**
      * Get the status filter: without value, items to fix are shown.
      */
-    private static function statusFilter(): Filter
+    private function statusFilter(): Filter
     {
         return (new Filter('status'))
             ->title(__('Status:'))

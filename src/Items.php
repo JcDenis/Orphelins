@@ -115,18 +115,29 @@ class Items
     /**
      * The results of a check, saved with the item (optionally followed by a space and a detail).
      */
-    public const INFO_HTTP      = 'http';
-    public const INFO_REDIRECT  = 'redirect';
+    public const INFO_HTTP = 'http';
+
+    public const INFO_REDIRECT = 'redirect';
+
     public const INFO_REDIRECTS = 'redirects';
-    public const INFO_HOST      = 'host';
-    public const INFO_CONNECT   = 'connect';
-    public const INFO_TIMEOUT   = 'timeout';
-    public const INFO_DOMAIN    = 'domain';
-    public const INFO_LOCAL     = 'local';
-    public const INFO_FOUND     = 'found';
-    public const INFO_MISSING   = 'missing';
-    public const INFO_UNUSED    = 'unused';
-    public const INFO_NOMEDIA   = 'nomedia';
+
+    public const INFO_HOST = 'host';
+
+    public const INFO_CONNECT = 'connect';
+
+    public const INFO_TIMEOUT = 'timeout';
+
+    public const INFO_DOMAIN = 'domain';
+
+    public const INFO_LOCAL = 'local';
+
+    public const INFO_FOUND = 'found';
+
+    public const INFO_MISSING = 'missing';
+
+    public const INFO_UNUSED = 'unused';
+
+    public const INFO_NOMEDIA = 'nomedia';
 
     /**
      * @var     int     INFO_LENGTH
@@ -143,8 +154,10 @@ class Items
     /**
      * The results of a check as the lists show them, which are not one of INFO_xxx: see Item::result().
      */
-    public const RESULT_WAITING       = 'waiting';
-    public const RESULT_HTTP          = 'http-';
+    public const RESULT_WAITING = 'waiting';
+
+    public const RESULT_HTTP = 'http-';
+
     public const RESULT_REDIRECT_DEAD = 'redirect-dead';
 
     /**
@@ -507,10 +520,10 @@ class Items
             }
 
             App::db()->con()->unlock();
-        } catch (Throwable $exception) {
+        } catch (Throwable $throwable) {
             App::db()->con()->unlock();
 
-            throw $exception;
+            throw $throwable;
         }
     }
 

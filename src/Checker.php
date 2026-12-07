@@ -51,17 +51,23 @@ class Checker
     /**
      * Blog settings of the plugin.
      */
-    public const SETTING_STATE   = 'state';
-    public const SETTING_LAST    = 'last_check';
+    public const SETTING_STATE = 'state';
+
+    public const SETTING_LAST = 'last_check';
+
     public const SETTING_DOMAINS = 'ignored_domains';
-    public const SETTING_DAYS    = 'recheck_days';
-    public const SETTING_SINCE   = 'since_date';
+
+    public const SETTING_DAYS = 'recheck_days';
+
+    public const SETTING_SINCE = 'since_date';
 
     /**
      * The phases of a check.
      */
     public const PHASE_POSTS = 'posts';
+
     public const PHASE_LINKS = 'links';
+
     public const PHASE_MEDIA = 'media';
 
     /**
@@ -78,7 +84,9 @@ class Checker
      * The numbers of entries and media read by a query.
      */
     private const POSTS_BATCH = 50;
+
     private const MEDIA_BATCH = 200;
+
     private const LINKS_BATCH = 10;
 
     /**
