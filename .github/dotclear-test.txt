@@ -4,3 +4,5 @@ admin:index.php?process=Plugin&p=Orphelins&check=1
 admin:index.php?process=Plugin&p=Orphelins&status=all&result=http-404&sortby=item_info&order=asc
 admin:index.php?process=Plugin&p=Orphelins&status=all&export=1
 admin:index.php?process=Plugin&p=Orphelins&part=media&status=all&export=1
+admin:index.php?process=Plugin&p=Orphelins&status=all&type=attached&result=nomedia
+admin:index.php?process=Plugin&p=maintenance
