@@ -1,3 +1,10 @@
+Orphelins 0.6 - 2026.12.07
+===========================================================
+* [new] Report the media attached to entries which do not exist anymore or whose file is missing, with an action to detach them (#5)
+* [new] Add a maintenance task to remove the links between entries and deleted media (#5)
+* [docs] Explain the attached media and the links to deleted media
+* [refactor] Apply Rector suggestions
+
 Orphelins 0.5.1 - 2026.11.23
 ===========================================================
 * [new] Family of the ClaudetteMcp tools, for the keys limited to some families
