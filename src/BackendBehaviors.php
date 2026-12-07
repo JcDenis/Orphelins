@@ -10,6 +10,7 @@ use Dotclear\Core\Backend\Favorites;
 use Dotclear\Core\Backend\UserPrefFilter;
 use Dotclear\Plugin\maintenance\Maintenance;
 use Dotclear\Plugin\Orphelins\Maintenance\CheckTask;
+use Dotclear\Plugin\Orphelins\Maintenance\CleanTask;
 
 /**
  * @brief       Orphelins backend behaviors.
@@ -95,10 +96,13 @@ class BackendBehaviors
 
     /**
      * The check is also a task of the plugin maintenance, which reminds to do it again from time to time.
+     * Another task removes the links between entries and media which do not exist anymore.
      */
     public static function dcMaintenanceInit(Maintenance $maintenance): string
     {
-        $maintenance->addTask(CheckTask::class);
+        $maintenance
+            ->addTask(CheckTask::class)
+            ->addTask(CleanTask::class);
 
         return '';
     }
