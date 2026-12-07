@@ -407,3 +407,71 @@ msgid "One problem to fix"
 msgid_plural "%d problems to fix"
 msgstr[0] "Un problème à corriger"
 msgstr[1] "%d problèmes à corriger"
+
+msgid "Attached media"
+msgstr "Média attaché"
+
+msgid "Media deleted"
+msgstr "Média supprimé"
+
+msgid "Media found"
+msgstr "Média trouvé"
+
+msgid "Media #%d"
+msgstr "Média n° %d"
+
+msgid "The entry is still linked to this media, which is not in the media library anymore"
+msgstr "Le billet est encore lié à ce média, qui n'est plus dans la médiathèque"
+
+msgid "The file of this media is not on the disk anymore"
+msgstr "Le fichier de ce média n'est plus sur le disque"
+
+msgid "%1$s (link: %2$s)"
+msgstr "%1$s (lien : %2$s)"
+
+msgid "Detach the media from its entry"
+msgstr "Détacher le média de son billet"
+
+msgid "Only attached media can be detached from their entry."
+msgstr "Seuls les médias attachés peuvent être détachés de leur billet."
+
+msgid "%d media detached from its entry."
+msgid_plural "%d media detached from their entry."
+msgstr[0] "%d média détaché de son billet."
+msgstr[1] "%d médias détachés de leur billet."
+
+msgid "%d attached media file"
+msgid_plural "%d attached media files"
+msgstr[0] "%d média attaché"
+msgstr[1] "%d médias attachés"
+
+msgid "The database keeps %d link between an entry and a media which does not exist anymore."
+msgid_plural "The database keeps %d links between entries and media which do not exist anymore."
+msgstr[0] "La base de données garde %d lien entre un billet et un média qui n'existe plus."
+msgstr[1] "La base de données garde %d liens entre des billets et des médias qui n'existent plus."
+
+msgid "Delete them with the task \"%1$s\" of the <a href=\"%2$s\">maintenance</a>."
+msgstr "Supprimez-les avec la tâche « %1$s » de la <a href=\"%2$s\">maintenance</a>."
+
+msgid "Links to deleted media"
+msgstr "Liens vers des médias supprimés"
+
+msgid "Remove links to deleted media"
+msgstr "Supprimer les liens vers des médias supprimés"
+
+msgid "Links to deleted media removed."
+msgstr "Liens vers des médias supprimés effacés."
+
+msgid "Failed to remove links to deleted media."
+msgstr "Impossible de supprimer les liens vers des médias supprimés."
+
+msgid "Remove the links of the entries to media which are not in the media library anymore (and, for a super admin, the links of deleted entries). Databases without foreign keys keep them: the list of entries shows an attachment for nothing, and an import of the blog may fail."
+msgstr "Supprimer les liens des billets vers des médias qui ne sont plus dans la médiathèque (et, pour un super administrateur, les liens des billets supprimés). Les bases de données sans clés étrangères les gardent : la liste des billets affiche une annexe pour rien, et un import du blog peut échouer."
+
+msgid "There was no link to a deleted media."
+msgstr "Il n'y avait aucun lien vers un média supprimé."
+
+msgid "%d link to a deleted media removed."
+msgid_plural "%d links to deleted media removed."
+msgstr[0] "%d lien vers un média supprimé effacé."
+msgstr[1] "%d liens vers des médias supprimés effacés."

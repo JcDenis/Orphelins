@@ -60,8 +60,9 @@ class ManageVars
      * @var     array<string, int>  TYPES
      */
     public const TYPES = [
-        'link' => Items::TYPE_LINK,
-        'file' => Items::TYPE_FILE,
+        'link'     => Items::TYPE_LINK,
+        'file'     => Items::TYPE_FILE,
+        'attached' => Items::TYPE_ATTACHED,
     ];
 
     /**
@@ -290,9 +291,10 @@ class ManageVars
     public static function typeNames(): array
     {
         return [
-            Items::TYPE_LINK   => __('Link'),
-            Items::TYPE_FILE   => __('File'),
-            Items::TYPE_ORPHAN => __('Unused media'),
+            Items::TYPE_LINK     => __('Link'),
+            Items::TYPE_FILE     => __('File'),
+            Items::TYPE_ORPHAN   => __('Unused media'),
+            Items::TYPE_ATTACHED => __('Attached media'),
         ];
     }
 
@@ -317,9 +319,10 @@ class ManageVars
         return (new Filter('type'))
             ->title(__('Type:'))
             ->options([
-                __('Links and files') => '',
-                __('Links')           => 'link',
+                __('Links and files')  => '',
+                __('Links')            => 'link',
                 __('Files of entries') => 'file',
+                __('Attached media')   => 'attached',
             ])
             ->prime(true);
     }
@@ -340,6 +343,7 @@ class ManageVars
             Items::RESULT_REDIRECT_DEAD,
             Items::INFO_REDIRECTS,
             Items::INFO_MISSING,
+            Items::INFO_NOMEDIA,
             Items::INFO_FOUND,
             Items::INFO_DOMAIN,
             Items::INFO_LOCAL,
@@ -371,6 +375,7 @@ class ManageVars
             Items::INFO_FOUND           => __('Found'),
             Items::INFO_MISSING         => __('Missing'),
             Items::INFO_UNUSED          => __('Unused'),
+            Items::INFO_NOMEDIA         => __('Media deleted'),
             default                     => '',
         };
     }

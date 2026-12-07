@@ -143,6 +143,13 @@ class Manage
                         $message = self::deleteMedia($items);
 
                         break;
+                    case 'detach':
+                        if ($vars->media) {
+                            throw new Exception(__('Unknown action.'));
+                        }
+                        $message = self::detachMedia($items);
+
+                        break;
                     default:
                         throw new Exception(__('Unknown action.'));
                 }
@@ -215,7 +222,8 @@ class Manage
                     ->text(Checker::isRunning() ? __('Resume the check') : __('New check')),
             ])
             ->render() .
-        self::summary()->render();
+        self::summary()->render() .
+        ($vars->media ? '' : self::deadLinks());
 
         // Filters and display options, folded like in other lists of Dotclear
         $vars->filters->display('admin.plugin.' . My::id(), $vars->media ? (new Hidden('part', ManageVars::PART_MEDIA))->render() : '');
@@ -303,6 +311,17 @@ class Manage
         }
 
         [$info, $detail] = [... explode(' ', $item->info, 2), ''];
+
+        if ($item->type === Items::TYPE_ATTACHED) {
+            $text = match ($info) {
+                Items::INFO_NOMEDIA => __('The entry is still linked to this media, which is not in the media library anymore'),
+                Items::INFO_MISSING => __('The file of this media is not on the disk anymore'),
+                default             => __('Media found'),
+            };
+
+            // The link type, when this is not an attachment: featured media…
+            return $detail === '' || $detail === 'attachment' ? $text : sprintf(__('%1$s (link: %2$s)'), $text, $detail);
+        }
 
         return match ($info) {
             Items::INFO_HTTP      => sprintf(__('Answer of the site: %s'), $item->code),
@@ -398,6 +417,63 @@ class Manage
     }
 
     /**
+     * Detach from their entry the media of some items: the media no longer exists, or its file is missing.
+     *
+     * The link between the entry and the media is deleted, whatever its type; the media and its file are not touched.
+     *
+     * @param   array<int, Item>    $items  The selected items
+     *
+     * @throws  Exception   If nothing can be detached
+     *
+     * @return  string  The success message
+     */
+    private static function detachMedia(array $items): string
+    {
+        $ids = [];
+        foreach ($items as $item) {
+            if ($item->attachedId() > 0) {
+                PostLinks::detach($item->post_id, $item->attachedId());
+                $ids[] = $item->id;
+            }
+        }
+        if ($ids === []) {
+            throw new Exception(__('Only attached media can be detached from their entry.'));
+        }
+
+        Items::delete($ids);
+
+        return sprintf(__('%d media detached from its entry.', '%d media detached from their entry.', count($ids)), count($ids));
+    }
+
+    /**
+     * Get the warning about the links between entries and media which do not exist anymore, if any.
+     *
+     * The links of the entries of the blog show in the list after a check. The links of deleted entries belong to no blog:
+     * only a super admin hears about them.
+     */
+    private static function deadLinks(): string
+    {
+        $count = PostLinks::countDeadMedia() + (App::auth()->isSuperAdmin() ? PostLinks::countDeadPosts() : 0);
+        if ($count === 0) {
+            return '';
+        }
+
+        $text = sprintf(__('The database keeps %d link between an entry and a media which does not exist anymore.', 'The database keeps %d links between entries and media which do not exist anymore.', $count), $count);
+        if (App::plugins()->moduleExists('maintenance')) {
+            $text .= ' ' . sprintf(
+                __('Delete them with the task "%1$s" of the <a href="%2$s">maintenance</a>.'),
+                __('Remove links to deleted media'),
+                App::backend()->url()->get('admin.plugin.maintenance')
+            );
+        }
+
+        return (new Note())
+            ->class('warning')
+            ->text($text)
+            ->render();
+    }
+
+    /**
      * Get the summary of the last check, for the list shown.
      */
     private static function summary(): Note
@@ -415,7 +491,11 @@ class Manage
         $number = fn (int $type, string $one, string $many): string => sprintf(__($one, $many, $count($type)), $count($type));
         $to_fix = self::$vars->media ?
             [$number(Items::TYPE_ORPHAN, '%d unused media file', '%d unused media files')] :
-            [$number(Items::TYPE_LINK, '%d link', '%d links'), $number(Items::TYPE_FILE, '%d missing file', '%d missing files')];
+            [
+                $number(Items::TYPE_LINK, '%d link', '%d links'),
+                $number(Items::TYPE_FILE, '%d missing file', '%d missing files'),
+                $number(Items::TYPE_ATTACHED, '%d attached media file', '%d attached media files'),
+            ];
 
         return (new Note())
             ->text(sprintf(__('Last check: %1$s. To fix: %2$s.'), $date, implode(', ', $to_fix)));
@@ -446,15 +526,7 @@ class Manage
                     // On the list of links, the entry title needs room too
                     ->class($vars->media ? 'maximal' : '')
                     ->items([
-                        $vars->media && !$item->fileExists() ?
-                            // The media page of the core can not open a media without its file
-                            (new Text('span', Html::escapeHTML($url)))
-                                ->title(Html::escapeHTML($item->url)) :
-                            (new Link())
-                                // The media page of the core shows the media and allows to check it by hand
-                                ->href($vars->media ? App::backend()->url()->get('admin.media.item', ['id' => $item->media_id]) : Html::escapeHTML($item->url))
-                                ->title(Html::escapeHTML($item->url))
-                                ->text(Html::escapeHTML($url)),
+                        self::address($item, $url),
                     ]),
             ];
 
@@ -520,9 +592,9 @@ class Manage
             new Option(__('Ignore'), 'ignore'),
             new Option(__('Forget until the next check'), 'forget'),
         ];
-        if ($vars->media) {
-            $actions[] = new Option(__('Delete from the media library'), 'delete');
-        }
+        $actions[] = $vars->media ?
+            new Option(__('Delete from the media library'), 'delete') :
+            new Option(__('Detach the media from its entry'), 'detach');
 
         return (new Form('items-form'))
             ->method('post')
@@ -560,5 +632,38 @@ class Manage
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * Get the address column of an item.
+     *
+     * @param   Item    $item   The item
+     * @param   string  $url    The address, cut to the length of the column
+     */
+    private static function address(Item $item, string $url): Link|Text
+    {
+        if ($item->type === Items::TYPE_LINK || $item->type === Items::TYPE_FILE) {
+            return (new Link())
+                ->href(Html::escapeHTML($item->url))
+                ->title(Html::escapeHTML($item->url))
+                ->text(Html::escapeHTML($url));
+        }
+
+        if ($item->type === Items::TYPE_ATTACHED && $item->media_id === 0) {
+            // The media does not exist anymore: its ID is all that is left
+            return (new Text('span', Html::escapeHTML(sprintf(__('Media #%d'), $item->attachedId()))));
+        }
+
+        if (!$item->fileExists()) {
+            // The media page of the core can not open a media without its file
+            return (new Text('span', Html::escapeHTML($url)))
+                ->title(Html::escapeHTML($item->url));
+        }
+
+        // The media page of the core shows the media and allows to check it by hand
+        return (new Link())
+            ->href(App::backend()->url()->get('admin.media.item', ['id' => $item->media_id]))
+            ->title(Html::escapeHTML($item->url))
+            ->text(Html::escapeHTML($url));
     }
 }

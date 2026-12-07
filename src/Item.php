@@ -20,7 +20,7 @@ class Item
     /**
      * @param   int     $id             The item ID
      * @param   int     $type           The item type, see Items::TYPE_xxx
-     * @param   string  $url            The address as written in the entry, or the path of the media in the media library
+     * @param   string  $url            The address as written in the entry, or the path of the media in the media library ("#" and its ID for a media linked to an entry which does not exist anymore)
      * @param   int     $status         The item status, see Items::STATUS_xxx
      * @param   int     $code           The HTTP code of the last check, 0 if none
      * @param   string  $info           The result of the last check, see Items::INFO_xxx
@@ -28,7 +28,7 @@ class Item
      * @param   int     $post_id        The entry ID, 0 for an unused media
      * @param   string  $post_title     The entry title
      * @param   string  $post_type      The entry type
-     * @param   int     $media_id       The media ID, 0 if not an unused media
+     * @param   int     $media_id       The media ID of an unused media or of a media linked to an entry, 0 otherwise or if the media does not exist anymore
      */
     public function __construct(
         public readonly int $id,
@@ -71,11 +71,34 @@ class Item
     }
 
     /**
-     * Check if the file of an unused media is on the disk of the media library.
+     * Check if the file of an unused media, or of a media linked to an entry, is on the disk of the media library.
      */
     public function fileExists(): bool
     {
-        return $this->type === Items::TYPE_ORPHAN && is_file(App::media()->getRoot() . '/' . $this->url);
+        return ($this->type === Items::TYPE_ORPHAN || ($this->type === Items::TYPE_ATTACHED && $this->media_id > 0))
+            && is_file(App::media()->getRoot() . '/' . $this->url);
+    }
+
+    /**
+     * Get the ID of the media linked to an entry, even if the media does not exist anymore.
+     *
+     * @return  int     The media ID, 0 if this is not a media linked to an entry
+     */
+    public function attachedId(): int
+    {
+        if ($this->type !== Items::TYPE_ATTACHED) {
+            return 0;
+        }
+
+        return $this->media_id > 0 ? $this->media_id : (int) ltrim($this->url, '#');
+    }
+
+    /**
+     * Get the link type of a media linked to an entry (attachment, featured…), from the result of its check.
+     */
+    public function linkType(): string
+    {
+        return $this->type === Items::TYPE_ATTACHED ? (explode(' ', $this->info, 2)[1] ?? '') : '';
     }
 
     /**

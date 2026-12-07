@@ -164,3 +164,35 @@ L10n::$locales['One problem to fix'] = [
 	'Un problème à corriger',
 	'%d problèmes à corriger',
 ];
+L10n::$locales['Attached media'] = 'Média attaché';
+L10n::$locales['Media deleted'] = 'Média supprimé';
+L10n::$locales['Media found'] = 'Média trouvé';
+L10n::$locales['Media #%d'] = 'Média n° %d';
+L10n::$locales['The entry is still linked to this media, which is not in the media library anymore'] = 'Le billet est encore lié à ce média, qui n\'est plus dans la médiathèque';
+L10n::$locales['The file of this media is not on the disk anymore'] = 'Le fichier de ce média n\'est plus sur le disque';
+L10n::$locales['%1$s (link: %2$s)'] = '%1$s (lien : %2$s)';
+L10n::$locales['Detach the media from its entry'] = 'Détacher le média de son billet';
+L10n::$locales['Only attached media can be detached from their entry.'] = 'Seuls les médias attachés peuvent être détachés de leur billet.';
+L10n::$locales['%d media detached from its entry.'] = [
+	'%d média détaché de son billet.',
+	'%d médias détachés de leur billet.',
+];
+L10n::$locales['%d attached media file'] = [
+	'%d média attaché',
+	'%d médias attachés',
+];
+L10n::$locales['The database keeps %d link between an entry and a media which does not exist anymore.'] = [
+	'La base de données garde %d lien entre un billet et un média qui n\'existe plus.',
+	'La base de données garde %d liens entre des billets et des médias qui n\'existent plus.',
+];
+L10n::$locales['Delete them with the task "%1$s" of the <a href="%2$s">maintenance</a>.'] = 'Supprimez-les avec la tâche « %1$s » de la <a href="%2$s">maintenance</a>.';
+L10n::$locales['Links to deleted media'] = 'Liens vers des médias supprimés';
+L10n::$locales['Remove links to deleted media'] = 'Supprimer les liens vers des médias supprimés';
+L10n::$locales['Links to deleted media removed.'] = 'Liens vers des médias supprimés effacés.';
+L10n::$locales['Failed to remove links to deleted media.'] = 'Impossible de supprimer les liens vers des médias supprimés.';
+L10n::$locales['Remove the links of the entries to media which are not in the media library anymore (and, for a super admin, the links of deleted entries). Databases without foreign keys keep them: the list of entries shows an attachment for nothing, and an import of the blog may fail.'] = 'Supprimer les liens des billets vers des médias qui ne sont plus dans la médiathèque (et, pour un super administrateur, les liens des billets supprimés). Les bases de données sans clés étrangères les gardent : la liste des billets affiche une annexe pour rien, et un import du blog peut échouer.';
+L10n::$locales['There was no link to a deleted media.'] = 'Il n\'y avait aucun lien vers un média supprimé.';
+L10n::$locales['%d link to a deleted media removed.'] = [
+	'%d lien vers un média supprimé effacé.',
+	'%d liens vers des médias supprimés effacés.',
+];

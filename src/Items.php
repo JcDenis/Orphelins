@@ -57,6 +57,15 @@ class Items
     public const TYPE_ORPHAN = 3;
 
     /**
+     * A media linked to an entry (attachment, featured media…), looked for in the media library and on the disk.
+     *
+     * Its address is the path of the media in the media library, or "#" and the media ID if the media does not exist anymore.
+     *
+     * @var     int     TYPE_ATTACHED
+     */
+    public const TYPE_ATTACHED = 4;
+
+    /**
      * Waiting for its check.
      *
      * @var     int     STATUS_PENDING
@@ -117,6 +126,7 @@ class Items
     public const INFO_FOUND     = 'found';
     public const INFO_MISSING   = 'missing';
     public const INFO_UNUSED    = 'unused';
+    public const INFO_NOMEDIA   = 'nomedia';
 
     /**
      * @var     int     INFO_LENGTH
@@ -161,7 +171,7 @@ class Items
     public static function counts(): array
     {
         $counts = [];
-        foreach ([self::TYPE_LINK, self::TYPE_FILE, self::TYPE_ORPHAN] as $type) {
+        foreach ([self::TYPE_LINK, self::TYPE_FILE, self::TYPE_ORPHAN, self::TYPE_ATTACHED] as $type) {
             $counts[$type] = array_fill_keys([
                 self::STATUS_PENDING,
                 self::STATUS_OK,
@@ -649,6 +659,22 @@ class Items
             ->where('blog_id = ' . $sql->quote(App::blog()->id()))
             ->and('post_id IS NOT NULL')
             ->and('post_id NOT IN (' . $sub->statement() . ')')
+            ->delete();
+    }
+
+    /**
+     * Delete the items of current blog of the media linked to an entry which do not exist anymore.
+     *
+     * Used once these links are removed from the database: the lines would stay until the next check.
+     */
+    public static function deleteNoMedia(): void
+    {
+        $sql = new DeleteStatement();
+        $sql
+            ->from(self::table())
+            ->where('blog_id = ' . $sql->quote(App::blog()->id()))
+            ->and('item_type = ' . self::TYPE_ATTACHED)
+            ->and('media_id IS NULL')
             ->delete();
     }
 

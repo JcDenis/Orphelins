@@ -18,6 +18,7 @@ use Dotclear\Database\Statement\SelectStatement;
  *
  * A check goes through three phases:
  * - entries: the addresses used by each entry (all of them, or those published since the date of the options) are read, and the files of the media library looked for on the disk,
+ *   like the media linked to the entry,
  * - links: each link waiting for its check is requested on the web,
  * - media: each media of the media library is looked for in the entries.
  *
@@ -472,15 +473,18 @@ class Checker
     }
 
     /**
-     * Update the items of an entry from its content.
+     * Update the items of an entry from its content and from the media linked to it.
      *
-     * Files of the media library are looked for at once, links wait for their check.
+     * Files of the media library and media linked to the entry are looked for at once, links wait for their check.
      *
      * @param   int     $post_id    The entry ID
      * @param   string  $html       The entry excerpt and content
      */
     private static function syncPost(int $post_id, string $html): void
     {
+        /**
+         * @var     array<string, array{type: int, url: string, path: string, media_id: int, status: int, info: string}>    $found
+         */
         $found = [];
         foreach (Url::extract($html) as $raw) {
             $url = Url::resolve($raw, App::blog()->url());
@@ -490,15 +494,48 @@ class Checker
 
             $path                     = Url::mediaPath($url);
             $found[Items::hash($url)] = [
-                'type' => $path === null ? Items::TYPE_LINK : Items::TYPE_FILE,
-                'url'  => $url,
-                'path' => (string) $path,
+                'type'     => $path === null ? Items::TYPE_LINK : Items::TYPE_FILE,
+                'url'      => $url,
+                'path'     => (string) $path,
+                'media_id' => 0,
+                'status'   => Items::STATUS_PENDING,
+                'info'     => '',
             ];
         }
 
-        $delete = [];
-        $exists = [];
-        $missed = [];
+        // Media linked to the entry (attachments, featured media…): the media may not exist anymore, or its file
+        foreach (PostLinks::ofPost($post_id) as $link) {
+            if (!$link['exists']) {
+                $url    = '#' . $link['media_id'];
+                $status = Items::STATUS_BROKEN;
+                $info   = Items::INFO_NOMEDIA;
+            } else {
+                $url     = $link['file'];
+                $missing = $link['local'] && !self::fileExists($link['file']);
+                $status  = $missing ? Items::STATUS_BROKEN : Items::STATUS_OK;
+                $info    = $missing ? Items::INFO_MISSING : Items::INFO_FOUND;
+            }
+
+            $hash = Items::hash($url);
+            if (isset($found[$hash]) && $found[$hash]['type'] === Items::TYPE_ATTACHED) {
+                // The same media linked twice (attachment and featured media): one line
+                continue;
+            }
+
+            $found[$hash] = [
+                'type'     => Items::TYPE_ATTACHED,
+                'url'      => $url,
+                'path'     => '',
+                'media_id' => $link['exists'] ? $link['media_id'] : 0,
+                'status'   => $status,
+                'info'     => trim($info . ' ' . $link['link_type']),
+            ];
+        }
+
+        $delete  = [];
+        $exists  = [];
+        $missed  = [];
+        $results = [];
         foreach (Items::ofPost($post_id) as $hash => $item) {
             if (!isset($found[$hash]) || $found[$hash]['type'] !== $item['type']) {
                 // Not used by the entry anymore
@@ -513,6 +550,8 @@ class Checker
                 } elseif ($item['status'] !== Items::STATUS_IGNORED) {
                     $missed[] = $item['id'];
                 }
+            } elseif ($item['type'] === Items::TYPE_ATTACHED && $item['status'] !== Items::STATUS_IGNORED) {
+                $results[$found[$hash]['status'] . ' ' . $found[$hash]['info']][] = $item['id'];
             }
 
             unset($found[$hash]);
@@ -521,6 +560,10 @@ class Checker
         Items::delete($delete);
         Items::result($exists, Items::STATUS_OK, 0, Items::INFO_FOUND);
         Items::result($missed, Items::STATUS_BROKEN, 0, Items::INFO_MISSING);
+        foreach ($results as $result => $ids) {
+            [$status, $info] = explode(' ', $result, 2);
+            Items::result($ids, (int) $status, 0, $info);
+        }
 
         $rows = [];
         foreach ($found as $item) {
@@ -529,6 +572,10 @@ class Checker
                 $exists        = self::fileExists($item['path']);
                 $row['status'] = $exists ? Items::STATUS_OK : Items::STATUS_BROKEN;
                 $row['info']   = $exists ? Items::INFO_FOUND : Items::INFO_MISSING;
+            } elseif ($item['type'] === Items::TYPE_ATTACHED) {
+                $row['media_id'] = $item['media_id'];
+                $row['status']   = $item['status'];
+                $row['info']     = $item['info'];
             }
             $rows[] = $row;
         }
