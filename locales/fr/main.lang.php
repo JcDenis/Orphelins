@@ -196,3 +196,4 @@ L10n::$locales['%d link to a deleted media removed.'] = [
 	'%d lien vers un média supprimé effacé.',
 	'%d liens vers des médias supprimés effacés.',
 ];
+L10n::$locales['Once the check is done, <a href="%s">see the result on the page of the plugin</a>.'] = 'Une fois la vérification terminée, <a href="%s">voir le résultat sur la page du plugin</a>.';

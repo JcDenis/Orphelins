@@ -475,3 +475,6 @@ msgid "%d link to a deleted media removed."
 msgid_plural "%d links to deleted media removed."
 msgstr[0] "%d lien vers un média supprimé effacé."
 msgstr[1] "%d liens vers des médias supprimés effacés."
+
+msgid "Once the check is done, <a href=\"%s\">see the result on the page of the plugin</a>."
+msgstr "Une fois la vérification terminée, <a href=\"%s\">voir le résultat sur la page du plugin</a>."

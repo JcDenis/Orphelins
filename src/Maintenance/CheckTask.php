@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Dotclear\Plugin\Orphelins\Maintenance;
 
 use Dotclear\App;
+use Dotclear\Helper\Html\Form\Para;
+use Dotclear\Helper\Html\Form\Text;
+use Dotclear\Helper\Html\Html;
 use Dotclear\Plugin\maintenance\MaintenanceTask;
 use Dotclear\Plugin\Orphelins\Checker;
 use Dotclear\Plugin\Orphelins\My;
@@ -100,9 +103,29 @@ class CheckTask extends MaintenanceTask
         return (bool) $this->code ? $this->step_task : $this->task;
     }
 
+    /**
+     * The message of the check going on, and a link to the result on the page of the plugin.
+     *
+     * The plugin maintenance shows the end of the task with its own script and a link back to its page:
+     * the link to the result stays under the message (the script only changes the paragraph "step-msg"). Ticket #7.
+     */
     public function step(): ?string
     {
-        return (bool) $this->code ? Checker::message() : null;
+        if (!(bool) $this->code) {
+            return null;
+        }
+
+        return (new Para())
+            ->class('step-msg')
+            ->items([
+                new Text(null, Html::escapeHTML(Checker::message())),
+            ])
+            ->render() .
+        (new Para())
+            ->items([
+                new Text(null, sprintf(__('Once the check is done, <a href="%s">see the result on the page of the plugin</a>.'), My::manageUrl())),
+            ])
+            ->render();
     }
 
     public function success(): string
