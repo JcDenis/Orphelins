@@ -316,7 +316,9 @@ onglet _Entretien_, dans le groupe _Autre_ : **Vérifier les liens et les média
 ![La tâche dans le plugin Maintenance](img/maintenance-tache.png)
 
 Cochez la tâche et cliquez sur **Exécuter cette tâche** : la vérification se fait par étapes, comme sur la page
-du plugin, et la page de la tâche en affiche l'avancement. Une vérification commencée depuis la page du plugin est
+du plugin, et la page de la tâche en affiche l'avancement. Le résultat ne s'affiche pas sur cette page : une fois
+la vérification terminée, suivez le lien **voir le résultat sur la page du plugin**, sous l'avancement (le bouton
+**Retour** ramène à la page du plugin Maintenance). Une vérification commencée depuis la page du plugin est
 continuée par la tâche. La tâche est réservée aux personnes qui ont accès au plugin.
 
 L'intérêt de la tâche est le rappel : dans l'onglet _Réglage des alertes_ du plugin Maintenance, vous pouvez
