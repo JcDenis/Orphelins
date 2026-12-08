@@ -1,3 +1,9 @@
+Orphelins 0.7 - 2026.12.08
+===========================================================
+* [fix] The task of the plugin maintenance failed on its first run on a blog never checked
+* [change] Link to the result on the page of the task of the plugin maintenance (#7)
+* [docs] Where to find the result of the task of the plugin maintenance
+
 Orphelins 0.6 - 2026.12.07
 ===========================================================
 * [new] Report the media attached to entries which do not exist anymore or whose file is missing, with an action to detach them (#5)
