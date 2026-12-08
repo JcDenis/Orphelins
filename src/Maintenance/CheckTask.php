@@ -78,6 +78,12 @@ class CheckTask extends MaintenanceTask
                 return true;
             }
             Checker::start();
+
+            // The first step waits for the next page load, like on the page of the plugin:
+            // a blog setting saved twice by the same page load is inserted twice the first time (found with ticket #7)
+            $this->code = (int) $this->code + 1;
+
+            return $this->code;
         }
 
         if (Checker::step()) {
